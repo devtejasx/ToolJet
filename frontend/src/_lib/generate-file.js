@@ -21,8 +21,9 @@ export default async function generateFile(filename, data, fileType) {
 }
 async function generatePDF(filename, data) {
   // eslint-disable-next-line import/no-unresolved
-  const jsPDFNamespace = await import('jspdf');
+  const [jsPDFNamespace, autoTableNamespace] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
   const jsPDF = jsPDFNamespace.jsPDF || jsPDFNamespace.default;
+  const autoTable = autoTableNamespace.autoTable || autoTableNamespace.default;
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 10;
@@ -39,10 +40,13 @@ async function generatePDF(filename, data) {
       });
       y += 10;
     } else if (Array.isArray(value)) {
+      // An empty query result gives a blank page
+      if (value.length === 0) return;
+
       const columnNames = Object.keys(value[0]);
 
       // Print table headers
-      doc.autoTable({
+      autoTable(doc, {
         startY: y,
         head: [columnNames],
         body: value.map((item) => Object.values(item)),
@@ -53,7 +57,7 @@ async function generatePDF(filename, data) {
       const columnNames = Object.keys(value);
 
       // Print table headers
-      doc.autoTable({
+      autoTable(doc, {
         startY: y,
         head: [columnNames],
         body: [Object.values(value)],
